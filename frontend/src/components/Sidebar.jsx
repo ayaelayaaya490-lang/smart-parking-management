@@ -1,4 +1,3 @@
-
 function Sidebar({ onLogout }) {
   return (
     <aside className="sidebar">
@@ -7,6 +6,8 @@ function Sidebar({ onLogout }) {
       <nav>
         <a href="#dashboard">Tableau de bord</a>
         <a href="#parking">Places de parking</a>
+        <a href="#reservations">Réservations</a>
+        <a href="#history">Historique</a>
       </nav>
 
       <button

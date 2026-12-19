@@ -1,4 +1,4 @@
-
+import ParkingHistory from "../components/ParkingHistory";
 import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 
@@ -13,6 +13,26 @@ function Dashboard({ onLogout }) {
 
   const [selectedId, setSelectedId] = useState("P01");
   const [message, setMessage] = useState("");
+
+  const [sessions, setSessions] = useState(() => [
+  {
+    id: "SESSION-DEMO-01",
+    spotId: "P02",
+    entryTime: Date.now() - 15 * 60 * 1000,
+    exitTime: null,
+    source: "simulated"
+  }
+]);
+
+const [reservations, setReservations] = useState(() => [
+  {
+    id: "RES-DEMO-01",
+    spotId: "P03",
+    createdAt: Date.now(),
+    status: "ACTIVE",
+    source: "simulated"
+  }
+]);
 
   const selectedSpot = spots.find(
     spot => spot.id === selectedId
@@ -47,19 +67,97 @@ function Dashboard({ onLogout }) {
     OUT_OF_SERVICE: "Hors service"
   };
 
-  function updateSpot(newStatus) {
-    setSpots(previous =>
-      previous.map(spot =>
-        spot.id === selectedId
-          ? { ...spot, status: newStatus }
-          : spot
+
+function updateSpot(newStatus) {
+
+  const oldStatus = selectedSpot.status;
+  const now = Date.now();
+
+  const validTransitions = {
+    AVAILABLE: ["RESERVED", "OCCUPIED"],
+    RESERVED: ["AVAILABLE", "OCCUPIED"],
+    OCCUPIED: ["AVAILABLE"],
+    OUT_OF_SERVICE: []
+  };
+
+  if (!validTransitions[oldStatus].includes(newStatus)) {
+    return;
+  }
+
+  // Création d'une réservation
+  if (newStatus === "RESERVED") {
+    setReservations(previous => [
+      ...previous,
+      {
+        id: crypto.randomUUID(),
+        spotId: selectedId,
+        createdAt: now,
+        status: "ACTIVE",
+        source: "simulated"
+      }
+    ]);
+  }
+
+  // Annulation ou utilisation d'une réservation
+  if (oldStatus === "RESERVED") {
+    setReservations(previous =>
+      previous.map(reservation =>
+        reservation.spotId === selectedId &&
+        reservation.status === "ACTIVE"
+          ? {
+              ...reservation,
+              status: newStatus === "OCCUPIED"
+                ? "USED"
+                : "CANCELLED"
+            }
+          : reservation
       )
     );
+  }
 
-    setMessage(
-      `${selectedId} : ${labels[newStatus]} (simulation)`
+  // Arrivée d'une voiture
+  if (newStatus === "OCCUPIED") {
+    setSessions(previous => [
+      ...previous,
+      {
+        id: crypto.randomUUID(),
+        spotId: selectedId,
+        entryTime: now,
+        exitTime: null,
+        source: "simulated"
+      }
+    ]);
+  }
+
+  // Sortie d'une voiture
+  if (
+    oldStatus === "OCCUPIED" &&
+    newStatus === "AVAILABLE"
+  ) {
+    setSessions(previous =>
+      previous.map(session =>
+        session.spotId === selectedId &&
+        session.exitTime === null
+          ? { ...session, exitTime: now }
+          : session
+      )
     );
   }
+
+  // Mise à jour du parking
+  setSpots(previous =>
+    previous.map(spot =>
+      spot.id === selectedId
+        ? { ...spot, status: newStatus }
+        : spot
+    )
+  );
+
+  setMessage(
+    `${selectedId} : ${labels[newStatus]} (simulation)`
+  );
+}
+
 
   return (
     <div className="dashboard-layout">
@@ -194,6 +292,11 @@ function Dashboard({ onLogout }) {
           </p>
 
         </section>
+
+        <ParkingHistory
+  sessions={sessions}
+  reservations={reservations}
+/>
 
       </main>
 

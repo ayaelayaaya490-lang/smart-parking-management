@@ -426,3 +426,33 @@ body {
   color: #0d9488;
   font-weight: bold;
 }
+
+/* Historique et réservations */
+
+.table-container {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.history-table th {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 15px;
+}
+
+.history-table td {
+  padding: 15px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.history-table tbody tr:hover {
+  background: #f8fafc;
+}
