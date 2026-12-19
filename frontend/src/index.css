@@ -375,3 +375,54 @@ body {
     padding: 20px;
   }
 }
+
+/* Gestion interactive des places */
+
+.parking-card {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  transition: transform 0.2s;
+}
+
+.parking-card:hover {
+  transform: translateY(-3px);
+}
+
+.selected-spot {
+  outline: 3px solid #0d9488;
+  outline-offset: 3px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.action-buttons button {
+  padding: 12px 18px;
+  background: #0d9488;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.action-buttons button:hover:not(:disabled) {
+  background: #0f766e;
+}
+
+.action-buttons button:disabled {
+  background: #e2e8f0;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.action-message {
+  margin-top: 15px;
+  color: #0d9488;
+  font-weight: bold;
+}
