@@ -7,7 +7,8 @@ const auditLogSchema = new mongoose.Schema({
     },
     action: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     details: {
         type: String,
@@ -20,4 +21,6 @@ const auditLogSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
+auditLogSchema.index({ userId: 1, createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
 module.exports = mongoose.model('AuditLog', auditLogSchema);

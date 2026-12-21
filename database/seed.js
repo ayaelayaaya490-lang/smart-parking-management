@@ -1,6 +1,9 @@
-require('dotenv').config({ path: '../backend/.env' });
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const path = require('path');
+require('../backend/node_modules/dotenv').config({
+    path: path.join(__dirname, '../backend/.env')
+});
+const mongoose = require('../backend/node_modules/mongoose');
+const bcrypt = require('../backend/node_modules/bcryptjs');
 const User = require('../backend/src/models/user');
 const createAdmin = async () => {
     try {

@@ -1,38 +1,52 @@
 const User = require('../models/user');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+
 const register = async (req, res) => {
     try {
         const { name, email, password } = req.body;
+
         if (!name || !email || !password) {
             return res.status(400).json({
-                message: 'All fields are required'
+                message: 'Tous les champs sont obligatoires'
             });
         }
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        if (!/^[a-zA-Z0-9._%+-]+@etu\.uae\.ac\.ma$/.test(normalizedEmail)) {
+            return res.status(400).json({
+                message: 'Seules les adresses e-mail institutionnelles sont autorisées'
+            });
+        }
+
         if (password.length < 8) {
             return res.status(400).json({
-                message: 'Password must contain at least 8 characters'
+                message: 'Le mot de passe doit contenir au moins 8 caractères'
             });
         }
-        const existingUser = await User.findOne({ email });
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
 
         if (existingUser) {
             return res.status(409).json({
-                message: 'Email already exists'
+                message: 'Cette adresse e-mail existe déjà'
             });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const user = await User.create({
-            name,
-            email,
+            name: name.trim(),
+            email: normalizedEmail,
             password: hashedPassword,
             role: 'USER'
         });
 
         res.status(201).json({
-            message: 'User registered successfully',
+            message: 'Utilisateur inscrit avec succès',
             user: {
                 id: user._id,
                 name: user.name,
@@ -40,8 +54,12 @@ const register = async (req, res) => {
                 role: user.role
             }
         });
+
     } catch (error) {
-        res.status(500).json({ message: 'Server error' });
+        console.error('Erreur lors de l’inscription :', error.message);
+        res.status(500).json({
+            message: 'Erreur du serveur'
+        });
     }
 };
 
@@ -51,26 +69,23 @@ const login = async (req, res) => {
 
         if (!email || !password) {
             return res.status(400).json({
-                message: 'Email and password are required'
+                message: 'L’adresse e-mail et le mot de passe sont obligatoires'
             });
         }
 
         const user = await User.findOne({
-            email: email.toLowerCase().trim(),
-            isActive: true
-        });
-
+        email: email.toLowerCase().trim(),
+        isActive: true
+        }).select('+password');
         if (!user) {
             return res.status(401).json({
-                message: 'Invalid email or password'
+                message: 'Adresse e-mail ou mot de passe invalide'
             });
         }
-
-        const isMatch = await bcrypt.compare(password, user.password);
-
+    const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             return res.status(401).json({
-                message: 'Invalid email or password'
+                message: 'Adresse e-mail ou mot de passe invalide'
             });
         }
 
@@ -84,7 +99,7 @@ const login = async (req, res) => {
         );
 
         res.json({
-            message: 'Login successful',
+            message: 'Connexion réussie',
             token,
             user: {
                 id: user._id,
@@ -93,8 +108,13 @@ const login = async (req, res) => {
                 role: user.role
             }
         });
+
     } catch (error) {
-        res.status(500).json({ message: 'Server error' });
+        console.error('Erreur lors de la connexion :', error.message);
+        res.status(500).json({
+            message: 'Erreur du serveur'
+        });
     }
 };
+
 module.exports = { register, login };

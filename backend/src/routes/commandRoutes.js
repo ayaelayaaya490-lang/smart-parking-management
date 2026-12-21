@@ -1,6 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const { sendCommand } = require('../controllers/commandController');
+const {
+    sendCommand,
+    getCommands,
+    getCommandById
+} = require('../controllers/commandController');
 const { protect } = require('../middleware/authMiddleware');
-router.post('/', protect, sendCommand);
+const auditMiddleware = require('../middleware/auditMiddleware');
+router.use(protect, auditMiddleware);
+router.get('/', getCommands);
+router.get('/:id', getCommandById);
+router.post('/', sendCommand);
 module.exports = router;

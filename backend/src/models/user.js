@@ -14,7 +14,8 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: true
+        required: true,
+        select: false
     },
     role: {
         type: String,
@@ -28,4 +29,5 @@ const userSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
+userSchema.index({ role: 1, isActive: 1 });
 module.exports = mongoose.model('User', userSchema);

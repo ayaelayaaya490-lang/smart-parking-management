@@ -18,8 +18,18 @@ const commandSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true
+    },
+    executedAt: {
+        type: Date,
+        default: null
+    },
+    errorMessage: {
+        type: String,
+        default: null
     }
 }, {
     timestamps: true
 });
+commandSchema.index({ deviceId: 1, createdAt: -1 });
+commandSchema.index({ userId: 1, createdAt: -1 });
 module.exports = mongoose.model('Command', commandSchema);

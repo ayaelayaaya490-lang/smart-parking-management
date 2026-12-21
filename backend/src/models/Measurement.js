@@ -3,11 +3,12 @@ const measurementSchema = new mongoose.Schema({
     deviceId: {
         type: String,
         required: true,
-        index: true
+        trim: true
     },
     slotNumber: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     occupied: {
         type: Boolean,
@@ -20,11 +21,12 @@ const measurementSchema = new mongoose.Schema({
     },
     timestamp: {
         type: Date,
-        required: true,
-        index: true
+        required: true
     }
 }, {
     timestamps: true
 });
 measurementSchema.index({ deviceId: 1, timestamp: -1 });
+measurementSchema.index({ slotNumber: 1, timestamp: -1 });
+measurementSchema.index({ timestamp: -1, occupied: 1 });
 module.exports = mongoose.model('Measurement', measurementSchema);

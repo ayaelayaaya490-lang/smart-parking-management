@@ -1,55 +1,158 @@
+const mongoose = require('mongoose');
 const { getMQTTClient } = require('../services/mqttService');
 const Measurement = require('../models/Measurement');
 const Device = require('../models/device');
 const ParkingSlot = require('../models/ParkingSlot');
-const startMQTTHandler = () => {
-    const client = getMQTTClient();
-    const topic = process.env.MQTT_TELEMETRY_TOPIC;
-    if (!client || !topic) {
-        console.error('MQTT client or telemetry topic is missing');
+const Alert = require('../models/Alert');
+const Command = require('../models/command');
+const handleTelemetry = async (payload) => {
+    const { deviceId, slotNumber, occupied, source, timestamp } = payload;
+    if (
+        typeof deviceId !== 'string' ||
+        !deviceId.trim() ||
+        typeof slotNumber !== 'string' ||
+        !slotNumber.trim() ||
+        typeof occupied !== 'boolean' ||
+        !['real', 'simulated'].includes(source)
+    ) {
+        console.error('Invalid telemetry received');
         return;
     }
-    client.subscribe(topic, { qos: 1 }, (error) => {
-        if (error) console.error('MQTT subscription error:', error.message);
-        else console.log('Subscribed to telemetry topic:', topic);
+    const measurementDate = timestamp ? new Date(timestamp) : new Date();
+    if (Number.isNaN(measurementDate.getTime())) return;
+    const device = await Device.findOne({ deviceId });
+    if (!device) {
+        console.error('Unknown device:', deviceId);
+        return;
+    }
+    const slot = await ParkingSlot.findOne({
+        slotNumber,
+        device: device._id
     });
-    client.on('message', async (receivedTopic, payload) => {
-        if (receivedTopic !== topic) return;
+    if (!slot) {
+        console.error('Parking slot not found:', slotNumber);
+        return;
+    }
+    const previousStatus = slot.status;
+    await Measurement.create({
+        deviceId,
+        slotNumber,
+        occupied,
+        source,
+        timestamp: measurementDate
+    });
+    device.status = 'ONLINE';
+    device.lastSeen = new Date();
+    device.offlineAlertSent = false;
+    await device.save();
+    let newStatus = previousStatus;
+    if (previousStatus === 'OUT_OF_SERVICE') {
+        newStatus = 'OUT_OF_SERVICE';
+    } else if (occupied) {
+        newStatus = 'OCCUPIED';
+    } else if (previousStatus === 'RESERVED') {
+        newStatus = 'RESERVED';
+    } else {
+        newStatus = 'AVAILABLE';
+    }
+    if (newStatus !== previousStatus) {
+        slot.status = newStatus;
+        await slot.save();
+        await Alert.create({
+            deviceId,
+            slotNumber,
+            type: 'PARKING_EVENT',
+            message: `L'etat de la place ${slotNumber} a change : ${newStatus}.`
+        });
+    }
+};
+const handleCommandAcknowledgement = async (payload) => {
+    const { commandId, deviceId, status, errorMessage } = payload;
+    if (
+        !mongoose.Types.ObjectId.isValid(commandId) ||
+        typeof deviceId !== 'string' ||
+        !['EXECUTED', 'FAILED'].includes(status)
+    ) {
+        console.error('Invalid command acknowledgement');
+        return;
+    }
+    const command = await Command.findOne({
+        _id: commandId,
+        deviceId,
+        status: 'SENT'
+    });
+    if (!command) {
+        console.error('Command not found or already processed:', commandId);
+        return;
+    }
+    command.status = status;
+    if (status === 'EXECUTED') {
+        command.executedAt = new Date();
+        command.errorMessage = null;
+    } else {
+        command.errorMessage = errorMessage || 'Echec de l execution de la commande.';
+    }
+    await command.save();
+};
+const handleDeviceStatus = async (payload) => {
+    const { deviceId, status } = payload;
+    if (
+        typeof deviceId !== 'string' ||
+        !['ONLINE', 'OFFLINE'].includes(status)
+    ) return;
+    const device = await Device.findOne({ deviceId });
+    if (!device) return;
+    const wasOfflineAlertSent = device.offlineAlertSent;
+    device.status = status;
+    if (status === 'ONLINE') {
+        device.lastSeen = new Date();
+        device.offlineAlertSent = false;
+    }
+    await device.save();
+    if (status === 'OFFLINE' && !wasOfflineAlertSent) {
+        await Alert.create({
+            deviceId,
+            slotNumber: 'N/A',
+            type: 'DEVICE_OFFLINE',
+            message: `L'appareil ${deviceId} est hors ligne.`
+        });
+        device.offlineAlertSent = true;
+        await device.save();
+    }
+};
+const startMQTTHandler = () => {
+    const client = getMQTTClient();
+    if (!client || !client.connected) {
+        console.error('MQTT client is not connected');
+        return;
+    }
+    const telemetryTopic = process.env.MQTT_TELEMETRY_TOPIC;
+    const ackTopic = process.env.MQTT_ACK_TOPIC;
+    const statusTopic = process.env.MQTT_STATUS_TOPIC;
+    const topics = [telemetryTopic, ackTopic, statusTopic].filter(Boolean);
+    if (topics.length === 0) {
+        console.error('No MQTT topics configured');
+        return;
+    }
+    client.subscribe(topics, { qos: 1 }, error => {
+        if (error) {
+            console.error('MQTT subscription error:', error.message);
+        } else {
+            console.log('Subscribed to MQTT topics:', topics.join(', '));
+        }
+    });
+    client.on('message', async (topic, message) => {
         try {
-            const data = JSON.parse(payload.toString());
-            const { deviceId, slotNumber, occupied, source, timestamp } = data;
-            if (!deviceId || !slotNumber || typeof occupied !== 'boolean' || !['real', 'simulated'].includes(source)) {
-                console.error('Invalid telemetry data');
-                return;
+            const payload = JSON.parse(message.toString());
+            if (topic === telemetryTopic) {
+                await handleTelemetry(payload);
+            } else if (topic === ackTopic) {
+                await handleCommandAcknowledgement(payload);
+            } else if (topic === statusTopic) {
+                await handleDeviceStatus(payload);
             }
-            const measurementDate = timestamp ? new Date(timestamp) : new Date();
-            if (Number.isNaN(measurementDate.getTime())) {
-                console.error('Invalid measurement timestamp');
-                return;
-            }
-            const device = await Device.findOneAndUpdate(
-                { deviceId },
-                { status: 'ONLINE', lastSeen: new Date() },
-                { new: true }
-            );
-            if (!device) {
-                console.error('Unknown device:', deviceId);
-                return;
-            }
-            await Measurement.create({
-                deviceId,
-                slotNumber,
-                occupied,
-                source,
-                timestamp: measurementDate
-            });
-            await ParkingSlot.findOneAndUpdate(
-                { slotNumber },
-                { status: occupied ? 'OCCUPIED' : 'AVAILABLE' }
-            );
-            console.log('Measurement saved:', deviceId, slotNumber, source);
         } catch (error) {
-            console.error('MQTT message error:', error.message);
+            console.error('MQTT message processing error:', error.message);
         }
     });
 };
