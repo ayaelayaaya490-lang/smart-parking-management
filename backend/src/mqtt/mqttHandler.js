@@ -5,6 +5,7 @@ const Device = require('../models/device');
 const ParkingSlot = require('../models/ParkingSlot');
 const Alert = require('../models/Alert');
 const Command = require('../models/command');
+const ParkingSession = require('../models/ParkingSession');
 const handleTelemetry = async (payload) => {
     const { deviceId, slotNumber, occupied, source, timestamp } = payload;
     if (
@@ -41,6 +42,32 @@ const handleTelemetry = async (payload) => {
         source,
         timestamp: measurementDate
     });
+   const activeSession = await ParkingSession.findOne({
+    slotNumber,
+    deviceId,
+    exitTime: null
+});
+if (occupied && !activeSession) {
+    try {
+        await ParkingSession.create({
+            deviceId,
+            slotNumber,
+            entryTime: measurementDate,
+            source
+        });
+    } catch (error) {
+        if (error.code !== 11000) throw error;
+    }
+}
+if (!occupied && activeSession) {
+    const durationSeconds = Math.max(
+        0,
+        Math.floor((measurementDate.getTime() - activeSession.entryTime.getTime()) / 1000)
+    );
+    activeSession.exitTime = measurementDate;
+    activeSession.durationSeconds = durationSeconds;
+    await activeSession.save();
+} 
     device.status = 'ONLINE';
     device.lastSeen = new Date();
     device.offlineAlertSent = false;

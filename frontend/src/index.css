@@ -456,3 +456,241 @@ body {
 .history-table tbody tr:hover {
   background: #f8fafc;
 }
+     /* SmartPark modern green dashboard */
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #19352b;
+  background: #f5f8f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body {
+  background: #f5f8f6;
+  color: #19352b;
+  min-width: 320px;
+}
+button {
+  font-family: inherit;
+}
+.dashboard-layout {
+  background: #f5f8f6;
+  min-height: 100vh;
+}
+.sidebar {
+  width: 255px;
+  flex-shrink: 0;
+  background: #123b2d;
+  padding: 30px 20px;
+  box-shadow: 5px 0 25px #123b2d12;
+}
+.sidebar h2 {
+  color: #8ee0ae;
+  font-size: 27px;
+  letter-spacing: -1px;
+  margin: 5px 10px 45px;
+}
+.sidebar nav {
+  gap: 9px;
+}
+.sidebar nav a {
+  color: #d2e4d9;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s, color 0.2s;
+}
+.sidebar nav a:hover {
+  background: #245640;
+  color: white;
+}
+.logout-button {
+  background: #245640;
+  border: 1px solid #47765e;
+  border-radius: 12px;
+  padding: 13px;
+  font-weight: 600;
+}
+.logout-button:hover {
+  background: #326d50;
+}
+.dashboard-content {
+  padding: 38px 42px;
+  background: #f5f8f6;
+}
+.dashboard-header {
+  margin-bottom: 30px;
+}
+.dashboard-header h1 {
+  color: #173c2c;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+.demo-badge {
+  background: #e8f5eb;
+  color: #267348;
+  border: 1px solid #cce8d4;
+  padding: 9px 15px;
+  border-radius: 30px;
+  font-weight: 600;
+}
+.stats-grid {
+  gap: 18px;
+  margin-bottom: 25px;
+}
+.stat-card {
+  border: 1px solid #e7eee9;
+  border-radius: 18px;
+  padding: 25px;
+  box-shadow: 0 5px 20px #173c2c08;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 25px #173c2c12;
+}
+.stat-card p {
+  color: #718178;
+  font-size: 14px;
+  font-weight: 600;
+}
+.stat-card h2 {
+  font-size: 34px;
+  font-weight: 750;
+  margin-top: 8px;
+}
+.green-text {
+  color: #23945a;
+}
+.red-text {
+  color: #df6262;
+}
+.blue-text {
+  color: #4789c8;
+}
+.dashboard-panel {
+  border: 1px solid #e7eee9;
+  border-radius: 18px;
+  padding: 27px;
+  margin-bottom: 22px;
+  box-shadow: 0 5px 20px #173c2c08;
+}
+.dashboard-panel h2 {
+  color: #234a37;
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.progress-bar {
+  height: 13px;
+  background: #e7eee9;
+  border-radius: 20px;
+}
+.progress-value {
+  background: linear-gradient(90deg, #23945a, #77c99a);
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+.parking-grid {
+  gap: 17px;
+}
+.parking-card {
+  min-height: 125px;
+  border-radius: 15px;
+  padding: 22px 12px;
+  font-weight: 600;
+  box-shadow: 0 3px 12px #173c2c08;
+}
+.parking-card h3 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+.AVAILABLE {
+  background: #e8f7ed;
+  border-color: #83c99b;
+  color: #247747;
+}
+.OCCUPIED {
+  background: #fff0ef;
+  border-color: #e9a09a;
+  color: #b84c49;
+}
+.RESERVED {
+  background: #edf4ff;
+  border-color: #9ab8e7;
+  color: #416eae;
+}
+.OUT_OF_SERVICE {
+  background: #f0f1f2;
+  border-color: #c4c9cc;
+  color: #626b70;
+}
+.selected-spot {
+  outline: 3px solid #26945b;
+  outline-offset: 3px;
+}
+.action-buttons {
+  gap: 12px;
+}
+.action-buttons button {
+  border-radius: 11px;
+  padding: 13px 19px;
+  background: #238653;
+  font-weight: 600;
+  transition: background 0.2s, transform 0.2s;
+}
+.action-buttons button:hover:not(:disabled) {
+  background: #176b40;
+  transform: translateY(-1px);
+}
+.action-buttons button:disabled {
+  opacity: 0.55;
+}
+.action-message {
+  color: #238653;
+  font-size: 14px;
+}
+.table-container {
+  border: 1px solid #e8eee9;
+  border-radius: 12px;
+}
+.history-table th {
+  background: #edf5ef;
+  color: #365b45;
+  font-weight: 700;
+}
+.history-table td {
+  color: #52665a;
+}
+.history-table tbody tr:hover {
+  background: #f4faf5;
+}
+@media (max-width: 1000px) {
+  .dashboard-content {
+    padding: 25px;
+  }
+}
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    padding: 18px;
+  }
+  .sidebar h2 {
+    margin: 5px 8px 20px;
+  }
+  .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sidebar nav a {
+    text-align: center;
+    padding: 12px 8px;
+  }
+  .dashboard-content {
+    padding: 20px 15px;
+  }
+  .dashboard-panel {
+    padding: 20px;
+  }
+}
