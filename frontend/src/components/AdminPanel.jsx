@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 import "./AdminPanel.css";
+
 function AdminPanel() {
   const [users, setUsers] = useState([]);
   const [devices, setDevices] = useState([]);
@@ -9,9 +10,12 @@ function AdminPanel() {
   const [logs, setLogs] = useState([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showAllLogs, setShowAllLogs] = useState(false);
   const [deviceForm, setDeviceForm] = useState({ deviceId: "", name: "", team: "Team A" });
   const [slotForm, setSlotForm] = useState({ slotNumber: "", location: "", device: "" });
   const [thresholdForm, setThresholdForm] = useState({ name: "", value: "", unit: "", description: "" });
+
+  const displayedLogs = showAllLogs ? logs : logs.slice(0, 5);
 
   async function loadData() {
     setLoading(true);
@@ -23,6 +27,7 @@ function AdminPanel() {
       api.getThresholds(),
       api.getAuditLogs()
     ]);
+
     if (results[0].status === "fulfilled") {
       setUsers(Array.isArray(results[0].value) ? results[0].value : results[0].value.users || []);
     }
@@ -39,6 +44,7 @@ function AdminPanel() {
       const result = results[4].value;
       setLogs(Array.isArray(result.logs) ? result.logs : []);
     }
+
     const failed = results.filter(result => result.status === "rejected");
     if (failed.length > 0) {
       setMessage("Certains éléments n'ont pas pu être chargés. Vérifie les autorisations et le serveur.");
@@ -126,7 +132,7 @@ function AdminPanel() {
       setMessage("Place supprimée.");
       loadData();
     } catch (error) {
-      setMessage(error.message || "Impossible de supprimer la place.");
+      setMessage(error.message || "Impossible de supprimer cette place.");
     }
   }
 
@@ -152,7 +158,7 @@ function AdminPanel() {
       setMessage("Seuil supprimé.");
       loadData();
     } catch (error) {
-      setMessage(error.message || "Impossible de supprimer le seuil.");
+      setMessage(error.message || "Impossible de supprimer ce seuil.");
     }
   }
 
@@ -250,15 +256,26 @@ function AdminPanel() {
 
       <section className="dashboard-panel" id="audit">
         <h2>Journal d'activité</h2>
-        {logs.length === 0 ? <p>Aucune activité enregistrée.</p> : logs.map(log => (
-          <div className="admin-row" key={log._id}>
-            <div>
-              <strong>{log.action}</strong>
-              <p>{log.userId?.name || "Utilisateur inconnu"} — {log.userId?.email || ""}</p>
-              <small>{log.createdAt ? new Date(log.createdAt).toLocaleString("fr-FR") : ""}</small>
-            </div>
-          </div>
-        ))}
+        {logs.length === 0 ? (
+          <p>Aucune activité enregistrée.</p>
+        ) : (
+          <>
+            {displayedLogs.map(log => (
+              <div className="admin-row" key={log._id}>
+                <div>
+                  <strong>{log.action}</strong>
+                  <p>{log.userId?.name || "Utilisateur inconnu"} — {log.userId?.email || ""}</p>
+                  <small>{log.createdAt ? new Date(log.createdAt).toLocaleString("fr-FR") : ""}</small>
+                </div>
+              </div>
+            ))}
+            {logs.length > 5 && (
+              <button onClick={() => setShowAllLogs(previous => !previous)}>
+                {showAllLogs ? "Voir moins" : "Voir tout"}
+              </button>
+            )}
+          </>
+        )}
       </section>
 
       {loading && <p>Chargement des données d'administration...</p>}

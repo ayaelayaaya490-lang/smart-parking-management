@@ -5,6 +5,7 @@ const Device = require('../models/device');
 const ParkingSlot = require('../models/ParkingSlot');
 const Alert = require('../models/Alert');
 const Command = require('../models/command');
+const Reservation = require('../models/Reservation');
 const ParkingSession = require('../models/ParkingSession');
 const handleTelemetry = async (payload) => {
     const { deviceId, slotNumber, occupied, source, timestamp } = payload;
@@ -68,6 +69,17 @@ if (!occupied && activeSession) {
     activeSession.durationSeconds = durationSeconds;
     await activeSession.save();
 } 
+if (occupied) {
+    await Reservation.updateOne(
+        {
+            slot: slot._id,
+            status: 'ACTIVE'
+        },
+        {
+            $set: { status: 'USED' }
+        }
+    );
+}
     device.status = 'ONLINE';
     device.lastSeen = new Date();
     device.offlineAlertSent = false;

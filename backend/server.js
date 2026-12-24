@@ -16,6 +16,7 @@ const thresholdRoutes = require('./src/routes/thresholdRoutes');
 const statisticsRoutes = require('./src/routes/statisticsRoutes');
 const initializeThresholds = require('./src/services/thresholdService');
 const sessionRoutes = require('./src/routes/sessionRoutes');
+const reservationRoutes = require('./src/routes/reservationRoutes');
 const { startOfflineMonitor } = require('./src/services/offlineMonitor');
 
 const { connectMQTT } = require('./src/services/mqttService');
@@ -39,6 +40,7 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
 app.use('/api/thresholds', thresholdRoutes);
 app.use('/api/sessions', sessionRoutes);
+app.use('/api/reservations', reservationRoutes);
 app.use('/api/statistics', statisticsRoutes);
 
 app.get('/', (req, res) => {
